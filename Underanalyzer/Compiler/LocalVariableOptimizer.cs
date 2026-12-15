@@ -24,18 +24,11 @@ namespace Underanalyzer.Compiler;
 internal static class LocalVariableOptimizer
 {
     /// <summary>
-    /// Counts all reads and writes of local variables in the given root node, per function scope.
+    /// Marks eligible local variables for inlining.
     /// </summary>
-    public static void CountReferences(ParseContext context, IASTNode root)
+    public static void Run(ParseContext context, IASTNode root)
     {
         CountNode(context, root, context.RootScope);
-    }
-
-    /// <summary>
-    /// Marks eligible local variables for inlining. Must be called after <see cref="CountReferences"/>.
-    /// </summary>
-    public static void MarkInlinableLocals(ParseContext context, IASTNode root)
-    {
         MarkInlinableInContext(context, root, context.RootScope);
     }
 
