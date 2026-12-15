@@ -19,7 +19,7 @@ namespace Underanalyzer.Mock;
 public class GameContextMock : IGameContext
 {
     /// <inheritdoc/>
-    public CompilerOptimizationLevel OptimizationLevel { get; set; } = CompilerOptimizationLevel.GameMaker;
+    public CompilerOptimizationLevel OptimizationLevel { get; set; } = CompilerOptimizationLevel.Default;
     /// <inheritdoc/>
     public bool UsingGMS2OrLater { get; set; } = true;
     /// <inheritdoc/>

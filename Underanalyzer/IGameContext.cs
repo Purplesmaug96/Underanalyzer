@@ -52,7 +52,7 @@ public enum CompilerOptimizationLevel
     /// Match the optimization behavior of official GameMaker compilers.
     /// This is the default, and always leaves compilation output byte-for-byte identical to official output.
     /// </summary>
-    GameMaker,
+    Default,
 
     /// <summary>
     /// Apply additional optimizations which are expected to be safe in all scenarios,
