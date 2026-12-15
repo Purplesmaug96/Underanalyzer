@@ -119,6 +119,10 @@ internal sealed class AssignNode : IASTNode
                     refs.Reads == 0 &&
                     !ArrayOwners.ContainsNewArrayLiteral(Expression))
                 {
+                    if (Expression is IConstantASTNode)
+                    {
+                        break;
+                    }
                     Expression.GenerateCode(context);
                     context.Emit(Opcode.PopDelete, context.PopDataType());
                     break;

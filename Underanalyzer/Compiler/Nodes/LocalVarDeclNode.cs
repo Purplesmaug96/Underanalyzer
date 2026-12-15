@@ -148,6 +148,10 @@ internal sealed class LocalVarDeclNode : IASTNode
                 if (refs.Reads == 0 && AssignedValues[i] is IASTNode deadExpression &&
                     !ArrayOwners.ContainsNewArrayLiteral(deadExpression))
                 {
+                    if (deadExpression is IConstantASTNode)
+                    {
+                        continue;
+                    }
                     // Local is never read: evaluate its initializer for side effects, then discard the result
                     deadExpression.GenerateCode(context);
                     context.Emit(Opcode.PopDelete, context.PopDataType());

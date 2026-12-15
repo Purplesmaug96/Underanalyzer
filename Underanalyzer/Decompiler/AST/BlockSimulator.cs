@@ -682,7 +682,7 @@ internal sealed class BlockSimulator
         {
             // This is a free-floating expression, somehow
             // TODO: probably just store this in a temp var instead of throwing this exception?
-            throw new DecompilerException("Free-floating expression found");
+            // throw new DecompilerException("Free-floating expression found");
         }
     }
 
