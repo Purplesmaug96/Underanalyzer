@@ -135,6 +135,12 @@ internal sealed class ParseContext : ISubCompileContext
 
         if (Root == null) return;
 
+        // Fold compile-time constant expressions, if enabled by the optimization level
+        if (CompileContext.GameContext.OptimizationLevel >= CompilerOptimizationLevel.Safe)
+        {
+            CompileTimeArithmeticPass.Run(this, Root);
+        }
+
         // Inline eligible locals, if enabled by the optimization level
         if (CompileContext.GameContext.OptimizationLevel >= CompilerOptimizationLevel.Safe)
         {
