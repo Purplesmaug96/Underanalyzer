@@ -152,11 +152,13 @@ internal static class ASTNodeChildren
     /// <summary>
     /// Replaces a child within a list of child nodes, if present.
     /// </summary>
+    /// <typeparam name="T">The type of child nodes in the list.</typeparam>
     /// <param name="children">List of child nodes, or <see langword="null"/>.</param>
     /// <param name="oldChild">The child node to replace.</param>
     /// <param name="newChild">The node to place in the list.</param>
     /// <returns>Whether the replacement occurred.</returns>
-    public static bool ReplaceChildInList(List<IASTNode>? children, IASTNode oldChild, IASTNode newChild)
+    public static bool ReplaceChildInList<T>(List<T>? children, T oldChild, T newChild)
+        where T : IASTNode?
     {
         if (children is null)
         {

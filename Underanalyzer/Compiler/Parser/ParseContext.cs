@@ -135,10 +135,10 @@ internal sealed class ParseContext : ISubCompileContext
 
         if (Root == null) return;
 
-        // Mark eligible locals for inlining, if enabled by the optimization level
+        // Inline eligible locals, if enabled by the optimization level
         if (CompileContext.GameContext.OptimizationLevel >= CompilerOptimizationLevel.Safe)
         {
-            LocalVariableOptimizer.Run(this, Root);
+            LocalVariableOptimizerPass.Run(this, Root);
         }
     }
 

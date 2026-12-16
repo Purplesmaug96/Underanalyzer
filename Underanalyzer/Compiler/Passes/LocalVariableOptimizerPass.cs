@@ -13,15 +13,9 @@ namespace Underanalyzer.Compiler;
 
 /// <summary>
 /// Performs reference counting of local variables across the AST, and uses those counts to
-/// enable local variable optimizations during bytecode generation:
-/// <list type="bullet">
-/// <item>Locals that are written to but never read can have their stores eliminated
-/// (while still evaluating the initializer for its side effects).</item>
-/// <item>Locals that are written exactly once (via a constant initializer) and read exactly once
-/// can be inlined, replacing the read with the constant value.</item>
-/// </list>
+/// enable local variable optimizations during bytecode generation.
 /// </summary>
-internal static class LocalVariableOptimizer
+internal sealed class LocalVariableOptimizerPass : IASTPass
 {
     /// <summary>
     /// Counts local variable references across the tree, then inlines eligible locals:
