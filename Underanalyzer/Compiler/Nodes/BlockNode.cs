@@ -168,6 +168,12 @@ internal sealed class BlockNode : IASTNode
     }
 
     /// <inheritdoc/>
+    public bool ReplaceChild(IASTNode oldChild, IASTNode newChild)
+    {
+        return ASTNodeChildren.ReplaceChildInList(Children, oldChild, newChild);
+    }
+
+    /// <inheritdoc/>
     public IEnumerable<IASTNode> EnumerateChildren()
     {
         foreach (IASTNode child in Children)

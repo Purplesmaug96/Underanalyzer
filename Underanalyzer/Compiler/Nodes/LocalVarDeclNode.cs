@@ -140,11 +140,6 @@ internal sealed class LocalVarDeclNode : IASTNode
             if (context.CompileContext.GameContext.OptimizationLevel >= CompilerOptimizationLevel.Safe &&
                 context.CurrentScope.TryGetLocalReferences(localName, out LocalVariableReferences? refs))
             {
-                if (refs.IsInlined)
-                {
-                    // Local has been inlined; its value is generated at the read site instead
-                    continue;
-                }
                 if (refs.Reads == 0 && AssignedValues[i] is IASTNode deadExpression &&
                     !ArrayOwners.ContainsNewArrayLiteral(deadExpression))
                 {
@@ -181,6 +176,12 @@ internal sealed class LocalVarDeclNode : IASTNode
                 context.CanGenerateArrayOwners = canGenerateArrayOwners;
             }
         }
+    }
+
+    /// <inheritdoc/>
+    public bool ReplaceChild(IASTNode oldChild, IASTNode newChild)
+    {
+        return ASTNodeChildren.ReplaceChildInList(AssignedValues, oldChild, newChild);
     }
 
     /// <inheritdoc/>

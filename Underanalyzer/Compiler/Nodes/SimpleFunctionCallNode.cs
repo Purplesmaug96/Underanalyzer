@@ -649,6 +649,12 @@ internal sealed class SimpleFunctionCallNode : IMaybeStatementASTNode
     }
 
     /// <inheritdoc/>
+    public bool ReplaceChild(IASTNode oldChild, IASTNode newChild)
+    {
+        return ASTNodeChildren.ReplaceChildInList(Arguments, oldChild, newChild);
+    }
+
+    /// <inheritdoc/>
     public IEnumerable<IASTNode> EnumerateChildren()
     {
         foreach (IASTNode argument in Arguments)

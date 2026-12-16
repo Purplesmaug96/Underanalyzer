@@ -40,12 +40,12 @@ internal sealed class FunctionDeclNode : IMaybeStatementASTNode
     /// <summary>
     /// Main body of the function declaration.
     /// </summary>
-    public BlockNode Body { get; }
+    public BlockNode Body { get; private set; }
 
     /// <summary>
     /// If not null, this is the call used for inheritance (as a constructor function).
     /// </summary>
-    public SimpleFunctionCallNode? InheritanceCall { get; }
+    public SimpleFunctionCallNode? InheritanceCall { get; private set; }
 
     /// <summary>
     /// Whether this function declaration is a struct literal.

@@ -1,4 +1,4 @@
-/*
+﻿/*
   This Source Code Form is subject to the terms of the Mozilla Public
   License, v. 2.0. If a copy of the MPL was not distributed with this
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -22,25 +22,35 @@ public class BytecodeContext_LocalVariables
     [Fact]
     public void TestLocalVarDeadStore_ConstantInitializer()
     {
-        // GameMaker compiler level is unchanged
+        // Default compiler level is unchanged
         TestUtil.AssertBytecode(
             """
-            var x = 5;
+            var a = 5;
             """,
             """
             pushi.e 5
-            pop.v.i local.x
+            pop.v.i local.a
             """
         );
 
-        // Safe level eliminates the store, keeping the value evaluation
+        // Safe level eliminates the store entirely, since a constant has no side effects to keep
         TestUtil.AssertBytecode(
             """
-            var x = 5;
+            var a = 5;
+            """,
+            "",
+            gameContext: SafeContext()
+        );
+
+        // A non-constant initializer must still be evaluated for its side effects,
+        // even though the store itself is eliminated
+        TestUtil.AssertBytecode(
+            """
+            var a = test_builtin_function();
             """,
             """
-            pushi.e 5
-            popz.i
+            call.i test_builtin_function 0
+            popz.v
             """,
             gameContext: SafeContext()
         );
@@ -49,7 +59,7 @@ public class BytecodeContext_LocalVariables
     [Fact]
     public void TestLocalVarDeadStore_ExpressionInitializer()
     {
-        // GameMaker compiler level is unchanged
+        // Default compiler level is unchanged
         TestUtil.AssertBytecode(
             """
             var x = test_builtin_function();
@@ -76,17 +86,17 @@ public class BytecodeContext_LocalVariables
     [Fact]
     public void TestLocalVarInline()
     {
-        // GameMaker compiler level is unchanged
+        // Default compiler level is unchanged
         TestUtil.AssertBytecode(
             """
             var x = 5;
-            real(x);
+            test_builtin_function(x);
             """,
             """
             pushi.e 5
             pop.v.i local.x
             pushloc.v local.x
-            call.i real 1
+            call.i test_builtin_function 1
             popz.v
             """
         );
@@ -95,12 +105,12 @@ public class BytecodeContext_LocalVariables
         TestUtil.AssertBytecode(
             """
             var x = 5;
-            real(x);
+            test_builtin_function(x);
             """,
             """
             pushi.e 5
             conv.i.v
-            call.i real 1
+            call.i test_builtin_function 1
             popz.v
             """,
             gameContext: SafeContext()
@@ -114,17 +124,17 @@ public class BytecodeContext_LocalVariables
         TestUtil.AssertBytecode(
             """
             var x = 5;
-            real(x);
-            real(x);
+            test_builtin_function(x);
+            test_builtin_function(x);
             """,
             """
             pushi.e 5
             pop.v.i local.x
             pushloc.v local.x
-            call.i real 1
+            call.i test_builtin_function 1
             popz.v
             pushloc.v local.x
-            call.i real 1
+            call.i test_builtin_function 1
             popz.v
             """,
             gameContext: SafeContext()
@@ -139,7 +149,7 @@ public class BytecodeContext_LocalVariables
             """
             var x = 5;
             x = 6;
-            real(x);
+            test_builtin_function(x);
             """,
             """
             pushi.e 5
@@ -147,7 +157,7 @@ public class BytecodeContext_LocalVariables
             pushi.e 6
             pop.v.i local.x
             pushloc.v local.x
-            call.i real 1
+            call.i test_builtin_function 1
             popz.v
             """,
             gameContext: SafeContext()
@@ -157,11 +167,11 @@ public class BytecodeContext_LocalVariables
     [Fact]
     public void TestLocalVarInline_WithinExpression()
     {
-        // GameMaker compiler level is unchanged
+        // Default compiler level is unchanged
         TestUtil.AssertBytecode(
             """
             var x = 5;
-            real(x + 1);
+            test_builtin_function(x + 1);
             """,
             """
             pushi.e 5
@@ -169,7 +179,7 @@ public class BytecodeContext_LocalVariables
             pushloc.v local.x
             pushi.e 1
             add.i.v
-            call.i real 1
+            call.i test_builtin_function 1
             popz.v
             """
         );
@@ -178,14 +188,39 @@ public class BytecodeContext_LocalVariables
         TestUtil.AssertBytecode(
             """
             var x = 5;
-            real(x + 1);
+            test_builtin_function(x + 1);
             """,
             """
             pushi.e 5
             pushi.e 1
             add.i.i
             conv.i.v
-            call.i real 1
+            call.i test_builtin_function 1
+            popz.v
+            """,
+            gameContext: SafeContext()
+        );
+    }
+
+    [Fact]
+    public void TestLocalVarInline_WithinAssignment()
+    {
+        // Safe level replaces the read with the constant in the assignment's expression,
+        // and removes the initializer store for the inlined local
+        TestUtil.AssertBytecode(
+            """
+            var a = 5;
+            var b = 0;
+            b = a;
+            test_builtin_function(b);
+            """,
+            """
+            pushi.e 0
+            pop.v.i local.b
+            pushi.e 5
+            pop.v.i local.b
+            pushloc.v local.b
+            call.i test_builtin_function 1
             popz.v
             """,
             gameContext: SafeContext()

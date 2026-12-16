@@ -1,4 +1,4 @@
-/*
+﻿/*
   This Source Code Form is subject to the terms of the Mozilla Public
   License, v. 2.0. If a copy of the MPL was not distributed with this
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -24,12 +24,14 @@ namespace Underanalyzer.Compiler;
 internal static class LocalVariableOptimizer
 {
     /// <summary>
-    /// Marks eligible local variables for inlining.
+    /// Counts local variable references across the tree, then inlines eligible locals:
+    /// locals written exactly once (via a constant initializer) and read exactly once have their
+    /// sole read replaced with the constant value, and their initializer store removed.
     /// </summary>
     public static void Run(ParseContext context, IASTNode root)
     {
         CountNode(context, root, context.RootScope);
-        MarkInlinableInContext(context, root, context.RootScope);
+        InlineLocalsInContext(context, root, context.RootScope);
     }
 
     /// <summary>
@@ -150,25 +152,25 @@ internal static class LocalVariableOptimizer
     }
 
     /// <summary>
-    /// Walks a node, marking eligible local variables for inlining in the given function scope.
+    /// Walks a node, inlining eligible local variables in the given function scope.
     /// </summary>
-    private static void MarkInlinableInContext(ParseContext context, IASTNode node, FunctionScope scope)
+    private static void InlineLocalsInContext(ParseContext context, IASTNode node, FunctionScope scope)
     {
         // Function declarations introduce a new function scope for all of their children
         if (node is FunctionDeclNode funcDecl)
         {
             if (funcDecl.DefaultValueBlock is not null)
             {
-                MarkInlinableInContext(context, funcDecl.DefaultValueBlock, funcDecl.Scope);
+                InlineLocalsInContext(context, funcDecl.DefaultValueBlock, funcDecl.Scope);
             }
-            MarkInlinableInContext(context, funcDecl.Body, funcDecl.Scope);
+            InlineLocalsInContext(context, funcDecl.Body, funcDecl.Scope);
             if (funcDecl.InheritanceCall is not null)
             {
-                MarkInlinableInContext(context, funcDecl.InheritanceCall, funcDecl.Scope);
+                InlineLocalsInContext(context, funcDecl.InheritanceCall, funcDecl.Scope);
             }
             if (funcDecl.Scope.StaticInitializerBlock is not null)
             {
-                MarkInlinableInContext(context, funcDecl.Scope.StaticInitializerBlock, funcDecl.Scope);
+                InlineLocalsInContext(context, funcDecl.Scope.StaticInitializerBlock, funcDecl.Scope);
             }
             return;
         }
@@ -186,19 +188,20 @@ internal static class LocalVariableOptimizer
                     TryInlineFromDeclaration(context, block, i, localDecl, scope);
                 }
 
-                MarkInlinableInContext(context, child, scope);
+                InlineLocalsInContext(context, child, scope);
             }
             return;
         }
 
         foreach (IASTNode child in node.EnumerateChildren())
         {
-            MarkInlinableInContext(context, child, scope);
+            InlineLocalsInContext(context, child, scope);
         }
     }
 
     /// <summary>
-    /// Attempts to mark locals declared by a local variable declaration statement as inlinable.
+    /// Attempts to inline a local declared by a local variable declaration statement: replace its
+    /// sole read with a copy of its constant initializer value, and remove the initializer store.
     /// </summary>
     private static void TryInlineFromDeclaration(ParseContext context, BlockNode block, int statementIndex, LocalVarDeclNode localDecl, FunctionScope scope)
     {
@@ -229,9 +232,63 @@ internal static class LocalVariableOptimizer
                 continue;
             }
 
-            // Mark for inlining
-            refs.InlineValue = value;
+            // Inline
+            IASTNode replacement = value.Duplicate(context);
+            if (!TryReplaceReadNode(block, statementIndex, readNode, replacement))
+            {
+                continue;
+            }
+            localDecl.AssignedValues[j] = null;
         }
+    }
+
+    /// <summary>
+    /// Replaces the given read node, searching only the statements after the declaration in the block.
+    /// </summary>
+    private static bool TryReplaceReadNode(BlockNode block, int declarationIndex, SimpleVariableNode target, IASTNode replacement)
+    {
+        for (int i = declarationIndex + 1; i < block.Children.Count; i++)
+        {
+            if (ReferenceEquals(block.Children[i], target))
+            {
+                block.Children[i] = replacement;
+                return true;
+            }
+            if (TryReplaceInSubtree(block.Children[i], target, replacement))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Searches a subtree for the target node and replaces it in its parent, if found.
+    /// </summary>
+    private static bool TryReplaceInSubtree(IASTNode node, IASTNode target, IASTNode replacement)
+    {
+        foreach (IASTNode child in node.EnumerateChildren())
+        {
+            // A nullish-coalescing assignment may evaluate a clone of its destination (with side
+            // effects removed) instead of the destination itself. Replacing only the original read
+            // would leave that clone reading the local whose store is being removed, so reads
+            // within the destination are not inlined.
+            if (node is NullishCoalesceAssignNode nullishAssign &&
+                (ReferenceEquals(child, nullishAssign.Destination) || ReferenceEquals(child, nullishAssign.DestinationLessSideEffects)))
+            {
+                continue;
+            }
+
+            if (ReferenceEquals(child, target))
+            {
+                return node.ReplaceChild(target, replacement);
+            }
+            if (TryReplaceInSubtree(child, target, replacement))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>

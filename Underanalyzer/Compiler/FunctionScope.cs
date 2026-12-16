@@ -310,14 +310,4 @@ internal sealed class LocalVariableReferences
     /// </summary>
     public SimpleVariableNode? SingleReadNode { get; internal set; } = null;
 
-    /// <summary>
-    /// If not <see langword="null"/>, this local variable should be inlined: the sole read should be
-    /// replaced by this constant value, and the initializer store should be skipped.
-    /// </summary>
-    public IASTNode? InlineValue { get; internal set; } = null;
-
-    /// <summary>
-    /// Whether this local variable is set to be inlined.
-    /// </summary>
-    public bool IsInlined => InlineValue is not null;
 }

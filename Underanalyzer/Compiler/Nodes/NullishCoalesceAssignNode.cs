@@ -142,6 +142,14 @@ internal sealed class NullishCoalesceAssignNode : IASTNode
     }
 
     /// <inheritdoc/>
+    public bool ReplaceChild(IASTNode oldChild, IASTNode newChild)
+    {
+        if (ReferenceEquals(Expression, oldChild)) { Expression = newChild; return true; }
+        if (ASTNodeChildren.ReplaceChildInList(SideEffects, oldChild, newChild)) return true;
+        return false;
+    }
+
+    /// <inheritdoc/>
     public IEnumerable<IASTNode> EnumerateChildren()
     {
         if (DestinationLessSideEffects is not null)

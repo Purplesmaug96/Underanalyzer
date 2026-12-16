@@ -249,6 +249,14 @@ internal sealed class SwitchNode : IASTNode
     }
 
     /// <inheritdoc/>
+    public bool ReplaceChild(IASTNode oldChild, IASTNode newChild)
+    {
+        if (ReferenceEquals(Expression, oldChild)) { Expression = newChild; return true; }
+        if (ASTNodeChildren.ReplaceChildInList(Children, oldChild, newChild)) return true;
+        return false;
+    }
+
+    /// <inheritdoc/>
     public IEnumerable<IASTNode> EnumerateChildren()
     {
         yield return Expression;

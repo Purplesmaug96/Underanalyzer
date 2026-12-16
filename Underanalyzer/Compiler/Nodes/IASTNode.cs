@@ -4,7 +4,9 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 */
 
+using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Underanalyzer.Compiler.Bytecode;
 using Underanalyzer.Compiler.Lexer;
 using Underanalyzer.Compiler.Parser;
@@ -34,6 +36,45 @@ internal interface IASTNode
     /// For immutable leaf nodes, this can return the same instance.
     /// </remarks>
     public IASTNode Duplicate(ParseContext context);
+
+    /// <summary>
+    /// Attempts to replace a direct child node of this node with a new node.
+    /// </summary>
+    /// <remarks>
+    /// The default implementation handles the common case of a single-node child property:
+    /// it finds the public property holding the given child, and assigns the new child to it
+    /// if the property type accepts it. Nodes with other child shapes (such as lists) should
+    /// override this method.
+    /// </remarks>
+    /// <param name="oldChild">The direct child node to replace.</param>
+    /// <param name="newChild">The new node to place in its stead. Must be compatible with the child's slot.</param>
+    /// <returns>Whether the replacement occurred.</returns>
+    public bool ReplaceChild(IASTNode oldChild, IASTNode newChild)
+    {
+        foreach (PropertyInfo property in GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (!typeof(IASTNode).IsAssignableFrom(property.PropertyType) ||
+                !ReferenceEquals(property.GetValue(this), oldChild))
+            {
+                continue;
+            }
+
+            // Only replace if the new node fits the child's slot type
+            if (!property.PropertyType.IsInstanceOfType(newChild))
+            {
+                return false;
+            }
+
+            MethodInfo? setter = property.GetSetMethod(nonPublic: true);
+            if (setter is null)
+            {
+                return false;
+            }
+            setter.Invoke(this, [newChild]);
+            return true;
+        }
+        return false;
+    }
 
     /// <summary>
     /// Generates bytecode for this node.
@@ -100,4 +141,35 @@ internal interface IVariableASTNode : IASTNode
     /// Builtin variable corresponding to the variable referenced by this node, or null if none.
     /// </summary>
     public IBuiltinVariable? BuiltinVariable { get; }
+}
+
+/// <summary>
+/// Helpers for nodes overriding <see cref="IASTNode.ReplaceChild"/>, for child shapes
+/// the default implementation does not cover.
+/// </summary>
+internal static class ASTNodeChildren
+{
+    /// <summary>
+    /// Replaces a child within a list of child nodes, if present.
+    /// </summary>
+    /// <param name="children">List of child nodes, or <see langword="null"/>.</param>
+    /// <param name="oldChild">The child node to replace.</param>
+    /// <param name="newChild">The node to place in the list.</param>
+    /// <returns>Whether the replacement occurred.</returns>
+    public static bool ReplaceChildInList(List<IASTNode>? children, IASTNode oldChild, IASTNode newChild)
+    {
+        if (children is null)
+        {
+            return false;
+        }
+        for (int i = 0; i < children.Count; i++)
+        {
+            if (ReferenceEquals(children[i], oldChild))
+            {
+                children[i] = newChild;
+                return true;
+            }
+        }
+        return false;
+    }
 }
